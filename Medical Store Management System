@@ -1,0 +1,172 @@
+import tkinter as tk
+from tkinter import ttk, messagebox
+from openpyxl import Workbook, load_workbook
+import os
+from datetime import datetime
+
+FILE = "Medical_Store_Data.xlsx"
+
+# Create Excel file
+def create_excel():
+    if not os.path.exists(FILE):
+        wb = Workbook()
+        ws = wb.active
+        ws.title = "Medicines"
+        ws.append(["Medical Name", "Quantity", "Price", "Expired Date"])
+        wb.save(FILE)
+
+# Add medicine
+def add_medicine():
+    name = name_entry.get()
+    quantity = quantity_entry.get()
+    price = price_entry.get()
+    expiry = expiry_entry.get()
+
+    if not name or not quantity or not price or not expiry:
+        messagebox.showerror("Error", "Please fill all fields")
+        return
+
+    try:
+        qty = int(quantity)
+        cost = float(price)
+        datetime.strptime(expiry, "%d-%m-%Y")
+
+        if qty < 0 or cost < 0:
+            raise ValueError
+
+    except ValueError:
+        messagebox.showerror(
+            "Error",
+            "Enter valid quantity, price and date (DD-MM-YYYY)"
+        )
+        return
+
+    wb = load_workbook(FILE)
+    ws = wb.active
+
+    ws.append([name, qty, cost, expiry])
+    wb.save(FILE)
+
+    messagebox.showinfo("Success", "Medicine Added Successfully")
+
+    clear_fields()
+    show_data()
+
+# Display medicine
+def show_data():
+    for item in table.get_children():
+        table.delete(item)
+
+    wb = load_workbook(FILE, data_only=True)
+    ws = wb.active
+
+    for row in ws.iter_rows(min_row=2, values_only=True):
+        if row[0] is not None:
+            table.insert("", tk.END, values=row)
+
+# Clear fields
+def clear_fields():
+    name_entry.delete(0, tk.END)
+    quantity_entry.delete(0, tk.END)
+    price_entry.delete(0, tk.END)
+    expiry_entry.delete(0, tk.END)
+
+# Delete medicine
+def delete_medicine():
+    selected = table.selection()
+
+    if not selected:
+        messagebox.showerror("Error", "Select a medicine first")
+        return
+
+    index = table.index(selected[0]) + 2
+
+    wb = load_workbook(FILE)
+    ws = wb.active
+
+    ws.delete_rows(index)
+    wb.save(FILE)
+
+    messagebox.showinfo("Success", "Medicine Deleted")
+    show_data()
+    clear_fields()
+
+# Open Excel file
+def open_excel():
+    if os.path.exists(FILE):
+        os.startfile(FILE)
+    else:
+        messagebox.showerror("Error", "Excel file not found")
+
+# Main Window
+create_excel()
+
+root = tk.Tk()
+root.title("Medical Store Management System")
+root.geometry("850x600")
+root.configure(bg="#e8f5e9")
+
+title = tk.Label(
+    root,
+    text="MEDICAL STORE MANAGEMENT SYSTEM",
+    font=("Arial", 20, "bold"),
+    bg="#237A57",
+    fg="white",
+    pady=15
+)
+title.pack(fill=tk.X)
+
+# Input Frame
+frame = tk.Frame(root, bg="#e8f5e9")
+frame.pack(pady=20)
+
+tk.Label(frame, text="Medical Name", bg="#e8f5e9").grid(row=0, column=0, padx=10, pady=10)
+name_entry = tk.Entry(frame, width=25)
+name_entry.grid(row=0, column=1)
+
+tk.Label(frame, text="Quantity", bg="#e8f5e9").grid(row=1, column=0, padx=10, pady=10)
+quantity_entry = tk.Entry(frame, width=25)
+quantity_entry.grid(row=1, column=1)
+
+tk.Label(frame, text="Price", bg="#e8f5e9").grid(row=2, column=0, padx=10, pady=10)
+price_entry = tk.Entry(frame, width=25)
+price_entry.grid(row=2, column=1)
+
+tk.Label(frame, text="Expired Date (DD-MM-YYYY)", bg="#e8f5e9").grid(row=3, column=0, padx=10, pady=10)
+expiry_entry = tk.Entry(frame, width=25)
+expiry_entry.grid(row=3, column=1)
+
+# Buttons
+btn_frame = tk.Frame(root, bg="#e8f5e9")
+btn_frame.pack(pady=10)
+
+tk.Button(btn_frame, text="Add Medicine", command=add_medicine, bg="green", fg="white", width=15).grid(row=0, column=0, padx=5)
+
+tk.Button(btn_frame, text="Delete Medicine", command=delete_medicine, bg="red", fg="white", width=15).grid(row=0, column=1, padx=5)
+
+tk.Button(btn_frame, text="Clear", command=clear_fields, width=15).grid(row=0, column=2, padx=5)
+
+tk.Button(btn_frame, text="Open Excel", command=open_excel, bg="blue", fg="white", width=15).grid(row=0, column=3, padx=5)
+
+# Table
+table_frame = tk.Frame(root)
+table_frame.pack(fill=tk.BOTH, expand=True, padx=20, pady=20)
+
+columns = ("Name", "Quantity", "Price", "Expiry")
+
+table = ttk.Treeview(
+    table_frame,
+    columns=columns,
+    show="headings"
+)
+
+table.heading("Name", text="Medical Name")
+table.heading("Quantity", text="Quantity")
+table.heading("Price", text="Price")
+table.heading("Expiry", text="Expired Date")
+
+table.pack(fill=tk.BOTH, expand=True)
+
+show_data()
+
+root.mainloop()
